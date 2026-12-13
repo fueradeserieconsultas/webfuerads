@@ -159,10 +159,10 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
 
         /* Hero Slider */
         .hero-slider {
-            margin-top: 50px;
+            margin-top: 90px;
             overflow: hidden;
             position: relative;
-            height: 72vh;
+            min-height: 72vh;
             background-color: var(--white);
             border-radius: var(--border-radius-soft);
             box-shadow: 0 4px 12px var(--shadow-light);
@@ -172,13 +172,14 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
         .slider-wrapper {
             display: flex;
             transition: transform 0.8s ease-in-out;
-            height: 100%;
+            min-height: 72vh;
         }
 
         .slide {
             flex: 0 0 100%;
             display: flex;
             align-items: center;
+            min-height: 72vh;
             padding: 30px 40px;
             box-sizing: border-box;
             gap: 30px; /* espacio entre texto e imagen */
@@ -205,17 +206,19 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
         }
 
         .slide-image {
-            flex: 1.1;
+            flex: 1.3;
             display: flex;
             justify-content: center;
             align-items: center;
             padding-left: 10px;
+            min-width: 0;
         }
 
         .slide-image img {
+            width: 100%;
             max-width: 100%;
-            max-height: 100%;
             height: auto;
+            object-fit: cover;
             border-radius: var(--border-radius-soft);
             box-shadow: 0 4px 12px var(--shadow-light);
         }
@@ -253,6 +256,15 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
             }
             .hero-slider {
                 height: auto;
+            }
+            .slider-wrapper,
+            .slide {
+                min-height: 0;
+            }
+            .slide-image img {
+                height: auto;
+                aspect-ratio: 16 / 9;
+                max-height: 40vh;
             }
         }
 
@@ -424,6 +436,10 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
             align-items: center;
             justify-content: center;
             z-index: 10;
+        }
+
+        .size-chart-arrow[hidden] {
+            display: none;
         }
 
         .size-chart-arrow.left {
@@ -914,9 +930,9 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                         <img src="https://raw.githubusercontent.com/fueradeserieconsultas/fuerads/main/img/paisesbajoshome.jpg" alt="Moda Sustentable">
                     </div>
                     <div class="slide-content">
-                        <h2>La pasión se lleva puesta</h2>
-                        <p>Ya llegó nuestra nueva colección de remeras inspiradas en el Mundial. Elegí la tuya y llevá el fútbol a todos lados.</p>
-                        <a href="#products-section" class="btn" onclick="renderProducts('capsula-mundial')">Ver Cápsula Mundial</a>
+                        <h2>Nuevos destinos, nuevos diseños.</h2>
+                        <p>Ya llegó nuestra nueva colección de remeras, elegí la tuya!</p>
+                        <a href="#products-section" class="btn" onclick="renderProducts('nueva-coleccion')">Ver Nueva Colección</a>
                     </div>
                 </div>
                 <div class="slide">
@@ -938,7 +954,7 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                     <div class="slide-content">
                         <h2>Diseños Únicos, sentite identificado con un lugar en el mundo</h2>
                         <p>Cada prenda de Fuera de Serie es una obra de arte. Materiales seleccionados y acabados perfectos para un look distinguido.</p>
-                        <a href="#products-section" class="btn">Ver Novedades</a>
+                        <a href="#products-section" class="btn" onclick="renderProducts('all')">Ver todos los productos</a>
                     </div>
                 </div>
             </div>
@@ -950,7 +966,7 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
 
         <!-- Filtros de productos -->
         <div class="product-filters">
-            <button class="filter-btn active" data-filter="capsula-mundial">Cápsula Mundial</button>
+            <button class="filter-btn active" data-filter="nueva-coleccion">Nueva Colección</button>
             <button class="filter-btn" data-filter="liquidacion">Liquidación</button>
             <button class="filter-btn" data-filter="all">Todos</button>
         </div>
@@ -1023,7 +1039,7 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                         </div>
                     </div>
                 </div>
-                <div class="size-chart-slide" data-slide="1">
+                <div class="size-chart-slide" data-slide="1" hidden>
                     <div class="size-chart-inner">
                         <div>
                             <h2>Tabla de buzos</h2>
@@ -1074,8 +1090,8 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                         </div>
                     </div>
                 </div>
-                <button class="size-chart-arrow left" type="button" aria-label="Anterior">‹</button>
-                <button class="size-chart-arrow right" type="button" aria-label="Siguiente">›</button>
+                <button class="size-chart-arrow left" type="button" aria-label="Anterior" hidden>‹</button>
+                <button class="size-chart-arrow right" type="button" aria-label="Siguiente" hidden>›</button>
             </div>
         </section>
         <section class="order-summary-section">
@@ -1266,6 +1282,23 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
             goToSlide(currentIndex + 1);
         }
 
+        function syncHeroImageHeights() {
+            const isMobile = window.matchMedia('(max-width: 768px)').matches;
+            const referenceContent = slides[2] && slides[2].querySelector('.slide-content');
+            const imageHeight = referenceContent ? referenceContent.getBoundingClientRect().height : 0;
+
+            slides.forEach(slide => {
+                const image = slide.querySelector('.slide-image img');
+
+                if (!image) return;
+                image.style.height = isMobile || !imageHeight ? '' : `${imageHeight}px`;
+            });
+        }
+
+        syncHeroImageHeights();
+        window.addEventListener('resize', syncHeroImageHeights);
+        document.fonts.ready.then(syncHeroImageHeights);
+
         // Auto-play slider
         setInterval(nextSlide, 5000); // Cambia cada 5 segundos
 
@@ -1332,7 +1365,7 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                 .filter(Boolean);
 
                         product.stock = parseInt(product.stock) || 0;
-            const rawCategory = (product.categoria || 'Cápsula Mundial').trim().toLowerCase();
+            const rawCategory = (product.categoria || 'Nueva Colección').trim().toLowerCase();
             const normalizedCategory = rawCategory
                 .normalize('NFD')
                 .replace(/[̀-ͯ]/g, '')
@@ -1340,22 +1373,18 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                 .trim();
 
             const categoryMap = {
-                'capsula mundial': 'capsula-mundial',
-                'cápsula mundial': 'capsula-mundial',
-                'capsulamundial': 'capsula-mundial',
-                'cápsulamundial': 'capsula-mundial',
-                'coleccion': 'capsula-mundial',
-                'colección': 'capsula-mundial',
+                'nueva coleccion': 'nueva-coleccion',
+                'nuevacoleccion': 'nueva-coleccion',
+                'coleccion': 'nueva-coleccion',
                 'liquidacion': 'liquidacion',
-                'liquidación': 'liquidacion'
             };
 
-            product.category = categoryMap[normalizedCategory] || 'capsula-mundial';
+            product.category = categoryMap[normalizedCategory] || 'nueva-coleccion';
 productsData.push(product);
         }
 
         products = productsData;
-        renderProducts('capsula-mundial'); // Renderizar la categoría "Cápsula Mundial" por defecto
+        renderProducts('nueva-coleccion'); // Renderizar la categoría "Nueva Colección" por defecto
         loadingProductsMessage.style.display = 'none';
 
     } catch (error) {
@@ -1730,7 +1759,7 @@ function initSizeChartSlider() {
     const slider = document.querySelector('.size-chart-slider');
     if (!slider) return;
 
-    const slides = slider.querySelectorAll('.size-chart-slide');
+    const slides = slider.querySelectorAll('.size-chart-slide:not([hidden])');
     const prevBtn = slider.querySelector('.size-chart-arrow.left');
     const nextBtn = slider.querySelector('.size-chart-arrow.right');
     let activeIndex = 0;
