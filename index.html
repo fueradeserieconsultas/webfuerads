@@ -563,6 +563,33 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
             text-decoration: line-through;
         }
 
+        .color-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 5px;
+}
+.color-selector span.color-option {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: transform var(--transition-speed);
+}
+.color-selector span.color-option:hover:not(.disabled):not(.selected) {
+    transform: scale(1.1);
+}
+.color-selector span.color-option.selected {
+    outline: 2px solid var(--primary-blue);
+    outline-offset: 2px;
+}
+.color-selector span.color-option.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 
         .product-card .add-to-cart-btn {
             width: calc(100% - 50px);
@@ -1364,7 +1391,26 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                 .map(t => t.trim())
                 .filter(Boolean);
 
-                        product.stock = parseInt(product.stock) || 0;
+            product.colores = (product.colores || '')
+                .split('|')
+                .map(colorEntry => {
+                    const separatorIndex = colorEntry.indexOf(':');
+                    const hex = (separatorIndex === -1
+                        ? colorEntry
+                        : colorEntry.slice(0, separatorIndex)).trim();
+                    const nombre = (separatorIndex === -1
+                        ? ''
+                        : colorEntry.slice(separatorIndex + 1)).trim();
+
+                    if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) {
+                        return null;
+                    }
+
+                    return {hex, nombre: nombre || hex};
+                })
+                .filter(Boolean);
+
+            product.stock = parseInt(product.stock) || 0;
             const rawCategory = (product.categoria || 'Nueva Colección').trim().toLowerCase();
             const normalizedCategory = rawCategory
                 .normalize('NFD')
@@ -1498,21 +1544,45 @@ productsData.push(product);
 
         infoDiv.appendChild(stockInfo);
 
-        const optionsDiv = createSafeElement('div', {class: 'product-options'});
-        const labelEl = createSafeElement('label');
-        labelEl.textContent = 'Talle:';
-        optionsDiv.appendChild(labelEl);
+        if (product.talles.length || product.colores.length) {
+            const optionsDiv = createSafeElement('div', {class: 'product-options'});
 
-        const sizeSelector = createSafeElement('div', {class: 'size-selector', id: `size-selector-${product.id}`});
-        product.talles.forEach(talle => {
-            const sizeSpan = createSafeElement('span', {
-                class: `size-option ${!product.stock ? 'disabled' : ''}`,
-                'data-talle': talle
-            }, talle);
-            sizeSelector.appendChild(sizeSpan);
-        });
-        optionsDiv.appendChild(sizeSelector);
-        infoDiv.appendChild(optionsDiv);
+            if (product.talles.length) {
+                const sizeLabel = createSafeElement('label');
+                sizeLabel.textContent = 'Talle:';
+                optionsDiv.appendChild(sizeLabel);
+
+                const sizeSelector = createSafeElement('div', {class: 'size-selector', id: `size-selector-${product.id}`});
+                product.talles.forEach(talle => {
+                    const sizeSpan = createSafeElement('span', {
+                        class: `size-option ${!product.stock ? 'disabled' : ''}`,
+                        'data-talle': talle
+                    }, talle);
+                    sizeSelector.appendChild(sizeSpan);
+                });
+                optionsDiv.appendChild(sizeSelector);
+            }
+
+            if (product.colores.length) {
+                const colorLabel = createSafeElement('label');
+                colorLabel.textContent = 'Color:';
+                optionsDiv.appendChild(colorLabel);
+
+                const colorSelector = createSafeElement('div', {class: 'color-selector', id: `color-selector-${product.id}`});
+                product.colores.forEach((color, index) => {
+                    const colorSpan = createSafeElement('span', {
+                        class: `color-option ${!product.stock ? 'disabled' : ''}`,
+                        'data-color-index': index,
+                        title: color.nombre
+                    });
+                    colorSpan.style.backgroundColor = color.hex;
+                    colorSelector.appendChild(colorSpan);
+                });
+                optionsDiv.appendChild(colorSelector);
+            }
+
+            infoDiv.appendChild(optionsDiv);
+        }
         productCard.appendChild(infoDiv);
 
         // Add to cart button
@@ -1563,17 +1633,35 @@ productsData.push(product);
             }
         });
 
+        productCard.querySelectorAll('.color-option').forEach(colorSpan => {
+            if (product.stock) {
+                colorSpan.addEventListener('click', () => {
+                    productCard.querySelectorAll('.color-option').forEach(option => option.classList.remove('selected'));
+                    colorSpan.classList.add('selected');
+                });
+            }
+        });
+
         productCard.querySelector('.add-to-cart-btn').addEventListener('click', (event) => {
             const productId = event.target.dataset.productId;
             const selectedSizeElement = productCard.querySelector('.size-option.selected');
+            const selectedColorElement = productCard.querySelector('.color-option.selected');
 
-            if (!selectedSizeElement) {
+            if (product.talles.length && !selectedSizeElement) {
                 alert('Por favor, selecciona un talle antes de agregar al pedido.');
                 return;
             }
 
-            const selectedSize = selectedSizeElement.dataset.talle;
-            addToCart(productId, selectedSize, 1, event.target);
+            if (product.colores.length && !selectedColorElement) {
+                alert('Por favor, selecciona un color antes de agregar al pedido.');
+                return;
+            }
+
+            const selectedSize = selectedSizeElement ? selectedSizeElement.dataset.talle : null;
+            const selectedColor = selectedColorElement
+                ? product.colores[Number(selectedColorElement.dataset.colorIndex)]
+                : null;
+            addToCart(productId, selectedSize, selectedColor, 1, event.target);
         });
     });
 }
@@ -1587,7 +1675,7 @@ productsData.push(product);
         });
 
         // Función para añadir un producto al carrito
-function addToCart(productId, size, quantity, buttonElement) {
+function addToCart(productId, size, color, quantity, buttonElement) {
 
     const product = products.find(p => p.id === productId);
 
@@ -1601,7 +1689,7 @@ function addToCart(productId, size, quantity, buttonElement) {
 
     // Calcular cuánto ya agregó al carrito
     const alreadyInCart = cart
-        .filter(item => item.id === productId && item.size === size)
+        .filter(item => item.id === productId)
         .reduce((sum, item) => sum + item.quantity, 0);
 
     // Verificar stock disponible
@@ -1611,13 +1699,16 @@ function addToCart(productId, size, quantity, buttonElement) {
     }
 
     const existingItemIndex = cart.findIndex(
-        item => item.id === productId && item.size === size
+        item => item.id === productId
+            && item.size === size
+            && item.color?.hex === color?.hex
+            && item.color?.nombre === color?.nombre
     );
 
     if (existingItemIndex > -1) {
         cart[existingItemIndex].quantity += quantity;
     } else {
-        cart.push({ ...product, size, quantity });
+        cart.push({ ...product, size, color, quantity });
     }
 
     renderOrderSummary();
@@ -1636,6 +1727,13 @@ function addToCart(productId, size, quantity, buttonElement) {
 
 
         // Función para renderizar el resumen del pedido
+        function describeVariant(item) {
+            return [
+                item.size ? `Talle: ${item.size}` : '',
+                item.color?.nombre ? `Color: ${item.color.nombre}` : ''
+            ].filter(Boolean).join(', ');
+        }
+
         function renderOrderSummary() {
             orderList.innerHTML = '';
             let total = 0;
@@ -1652,7 +1750,8 @@ function addToCart(productId, size, quantity, buttonElement) {
                     const listItem = createSafeElement('li');
 
                     const itemSpan = createSafeElement('span');
-                    itemSpan.textContent = `${item.name} (Talle: ${item.size}) x ${item.quantity}`;
+                    const variant = describeVariant(item);
+                    itemSpan.textContent = `${item.name}${variant ? ` (${variant})` : ''} x ${item.quantity}`;
 
                     const priceSpan = createSafeElement('span');
                     const priceText = createSafeElement('span');
@@ -1708,7 +1807,9 @@ function addToCart(productId, size, quantity, buttonElement) {
             let total = 0;
 
             cart.forEach(item => {
-                message += `- ${item.name} (Talle: ${item.size}, Cantidad: ${item.quantity}) - $${(item.price * item.quantity).toFixed(2)}\n`;
+                const variant = describeVariant(item);
+                const itemDetails = [variant, `Cantidad: ${item.quantity}`].filter(Boolean).join(', ');
+                message += `- ${item.name} (${itemDetails}) - $${(item.price * item.quantity).toFixed(2)}\n`;
                 total += item.price * item.quantity;
             });
 
