@@ -1128,7 +1128,7 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
                     <li id="empty-cart-message">Tu carrito está vacío. ¡Agrega algunas remeras!</li>
                 </ul>
                 <div class="order-total" id="order-total">
-                    Total: $0.00
+                    Total: $0
                 </div>
                 <div class="checkout-button-wrapper">
                     <button class="btn" id="checkout-btn" disabled>Finalizar Pedido</button>
@@ -1220,6 +1220,13 @@ connect-src 'self' https://docs.google.com https://*.googleusercontent.com https
             div.textContent = text;
             return div.innerHTML;
         }
+
+        function formatPrice(value) {
+            return new Intl.NumberFormat('es-AR', {
+                maximumFractionDigits: 0
+            }).format(Number(value) || 0);
+        }
+
         function createSafeElement(tag, attributes = {}, textContent = '') {
     const element = document.createElement(tag);
 
@@ -1530,7 +1537,7 @@ productsData.push(product);
         infoDiv.appendChild(descP);
 
         const priceDiv = createSafeElement('div', {class: 'product-price'});
-        priceDiv.textContent = `$${product.price.toFixed(2)}`;
+        priceDiv.textContent = `$${formatPrice(product.price)}`;
         infoDiv.appendChild(priceDiv);
 
         // Mostrar stock
@@ -1755,7 +1762,7 @@ function addToCart(productId, size, color, quantity, buttonElement) {
 
                     const priceSpan = createSafeElement('span');
                     const priceText = createSafeElement('span');
-                    priceText.textContent = `$${(item.price * item.quantity).toFixed(2)}`;
+                    priceText.textContent = `$${formatPrice(item.price * item.quantity)}`;
                     priceSpan.appendChild(priceText);
 
                     const removeBtn = createSafeElement('button', {
@@ -1772,7 +1779,7 @@ function addToCart(productId, size, color, quantity, buttonElement) {
                 });
                 checkoutBtn.disabled = false;
             }
-            orderTotalElement.textContent = `Total: $${total.toFixed(2)}`;
+            orderTotalElement.textContent = `Total: $${formatPrice(total)}`;
 
             // Añadir event listeners para eliminar items
             document.querySelectorAll('.remove-item-btn').forEach(button => {
@@ -1809,11 +1816,11 @@ function addToCart(productId, size, color, quantity, buttonElement) {
             cart.forEach(item => {
                 const variant = describeVariant(item);
                 const itemDetails = [variant, `Cantidad: ${item.quantity}`].filter(Boolean).join(', ');
-                message += `- ${item.name} (${itemDetails}) - $${(item.price * item.quantity).toFixed(2)}\n`;
+                message += `- ${item.name} (${itemDetails}) - $${formatPrice(item.price * item.quantity)}\n`;
                 total += item.price * item.quantity;
             });
 
-            message += `\nTotal del pedido: $${total.toFixed(2)}\n`;
+            message += `\nTotal del pedido: $${formatPrice(total)}\n`;
             message += "¡Gracias!";
 
             const encodedMessage = encodeURIComponent(message);
